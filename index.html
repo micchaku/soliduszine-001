@@ -317,6 +317,12 @@ html, body {
 
   function updateUI() {
     thumbPageInfo.textContent = getPageLabel();
+    // 表紙・裏表紙ではサムネイルバーを非表示
+    if (currentIndex === 0 || currentIndex === spreadPages.length - 1) {
+      thumbBar.style.display = 'none';
+    } else {
+      thumbBar.style.display = '';
+    }
     updateThumbHighlight();
   }
 
