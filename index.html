@@ -40,12 +40,14 @@ html, body {
 /* ===== VIEWER ===== */
 #viewer {
   position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
+  top: 0; left: 0; right: 62px; bottom: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   perspective: 1800px;
+  transition: right 0.3s;
 }
+#viewer.full { right: 0; }
 
 /* ===== PAGE CONTAINER (always spread) ===== */
 #page-container {
@@ -151,6 +153,9 @@ html, body {
 /* ===== THUMBNAIL SIDEBAR ===== */
 #thumb-bar {
   position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -337,11 +342,13 @@ html, body {
 
   function updateUI() {
     thumbPageInfo.textContent = getPageLabel();
-    // 表紙・裏表紙ではサムネイルバーを非表示
+    // 表紙・裏表紙ではサムネイルバーを非表示＆viewerをフル幅に
     if (currentIndex === 0 || currentIndex === spreadPages.length - 1) {
       thumbBar.style.display = 'none';
+      viewer.classList.add('full');
     } else {
       thumbBar.style.display = '';
+      viewer.classList.remove('full');
     }
     // 矢印の表示制御
     if (currentIndex <= 0) {
@@ -357,18 +364,8 @@ html, body {
     updateThumbHighlight();
   }
 
-  // ===== THUMB BAR POSITIONING =====
-  var appWrap = document.getElementById('app-wrap');
-  function positionThumbBar() {
-    var rect = container.getBoundingClientRect();
-    var wrapRect = appWrap.getBoundingClientRect();
-    thumbBar.style.left = (rect.right - wrapRect.left + 6) + 'px';
-    thumbBar.style.right = 'auto';
-    thumbBar.style.top = Math.max(0, rect.top - wrapRect.top) + 'px';
-    thumbBar.style.bottom = Math.max(0, wrapRect.bottom - rect.bottom) + 'px';
-  }
-
   // ===== THUMBNAIL BAR =====
+  var viewer = document.getElementById('viewer');
   function buildThumbs() {
     var existing = thumbBar.querySelectorAll('.thumb-item');
     for (var e = existing.length - 1; e >= 0; e--) {
@@ -430,9 +427,6 @@ html, body {
       container.appendChild(div);
     }
     updateUI();
-    requestAnimationFrame(function() {
-      positionThumbBar();
-    });
   }
 
   // ===== NAVIGATION =====
@@ -525,9 +519,6 @@ html, body {
     }
   });
 
-  window.addEventListener('resize', function() {
-    positionThumbBar();
-  });
 
   document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 
