@@ -74,6 +74,9 @@ html, body {
 @media (orientation: portrait) {
   #page-container::after { display: none; }
 }
+#page-container.no-fold::after {
+  display: none;
+}
 
 /* ===== PAGES ===== */
 .page {
@@ -428,7 +431,10 @@ html, body {
   function showFoldLine() {
     if (!isLandscape) return;
     var pages = getPages();
-    if (currentIndex === 0 || currentIndex === pages.length - 1) return;
+    if (currentIndex === 0 || currentIndex === pages.length - 1) {
+      container.classList.remove('fold-visible');
+      return;
+    }
     if (foldTimer) clearTimeout(foldTimer);
     container.classList.add('fold-visible');
     foldTimer = setTimeout(function() {
@@ -516,6 +522,13 @@ html, body {
       img.draggable = false;
       div.appendChild(img);
       container.appendChild(div);
+    }
+    // hide fold line on cover/back
+    var pages = getPages();
+    if (currentIndex === 0 || currentIndex === pages.length - 1) {
+      container.classList.add('no-fold');
+    } else {
+      container.classList.remove('no-fold');
     }
     updateUI();
     requestAnimationFrame(function() {
