@@ -19,56 +19,21 @@ html, body {
 /* ===== VIEWER ===== */
 #viewer {
   position: absolute;
-  top: 0; left: 0;
+  top: 0; left: 0; right: 0; bottom: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   perspective: 1800px;
 }
-@media (orientation: portrait) {
-  #viewer { right: 44px; bottom: 40px; }
-}
-@media (orientation: landscape) {
-  #viewer { right: 0; bottom: 0; }
-}
 
-/* ===== PAGE CONTAINER ===== */
+/* ===== PAGE CONTAINER (always spread) ===== */
 #page-container {
   position: relative;
   max-width: 100%;
   max-height: 100%;
-}
-@media (orientation: portrait) {
-  #page-container {
-    width: auto;
-    height: 88vh;
-    aspect-ratio: 1076 / 1520;
-  }
-}
-@media (orientation: landscape) {
-  #page-container {
-    width: auto;
-    height: 98vh;
-    aspect-ratio: 2152 / 1520;
-  }
-}
-
-/* ===== CENTER FOLD LINE (landscape spread only) ===== */
-#fold-line {
-  position: absolute;
-  top: 0; bottom: 0;
-  left: 50%;
-  width: 1px;
-  transform: translateX(-50%);
-  background: rgba(0,0,0,0.3);
-  opacity: 0;
-  transition: opacity 2s ease-out;
-  pointer-events: none;
-  z-index: 10;
-}
-#fold-line.visible {
-  opacity: 1;
-  transition: opacity 0s;
+  width: auto;
+  height: 98vh;
+  aspect-ratio: 2152 / 1520;
 }
 
 /* ===== PAGES ===== */
@@ -158,39 +123,21 @@ html, body {
   -webkit-overflow-scrolling: touch;
   gap: 4px;
   scrollbar-width: none;
+  background: transparent;
+  width: 56px;
+  padding: 4px 3px;
 }
 #thumb-bar::-webkit-scrollbar { display: none; }
 
-@media (orientation: portrait) {
-  #thumb-bar {
-    top: 0; right: 0; bottom: 40px;
-    width: 44px;
-    padding: 6px 3px;
-    background: rgba(0,0,0,0.55);
-  }
-}
-@media (orientation: landscape) {
-  #thumb-bar {
-    background: transparent;
-    width: 56px;
-    padding: 4px 3px;
-  }
-}
-
 .thumb-item {
   flex: 0 0 auto;
+  width: 48px;
   border-radius: 2px;
   overflow: hidden;
   cursor: pointer;
   border: 1.5px solid transparent;
   opacity: 0.45;
   transition: opacity 0.2s, border-color 0.2s;
-}
-@media (orientation: portrait) {
-  .thumb-item { width: 36px; }
-}
-@media (orientation: landscape) {
-  .thumb-item { width: 48px; }
 }
 .thumb-item.current {
   border-color: #fff;
@@ -203,66 +150,25 @@ html, body {
   pointer-events: none;
 }
 
-/* page info inside thumb bar (landscape: sticky at top) */
+/* page info inside thumb bar (sticky at top) */
 #thumb-page-info {
   flex: 0 0 auto;
   color: #888;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.3px;
   text-align: center;
-  padding: 2px 0 4px;
+  padding: 5px 0 6px;
   position: sticky;
   top: 0;
   z-index: 1;
-  display: none;
-}
-@media (orientation: landscape) {
-  #thumb-page-info {
-    display: block;
-    font-size: 10px;
-    background: rgba(17,17,17,0.85);
-    padding: 5px 0 6px;
-    width: 100%;
-  }
+  display: block;
+  background: rgba(17,17,17,0.85);
+  width: 100%;
 }
 
-/* ===== UI BAR (bottom, portrait only) ===== */
-#ui-bar {
-  position: fixed;
-  bottom: 0; left: 0; right: 0;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0,0,0,0.6);
-  z-index: 100;
-}
-@media (orientation: landscape) {
-  #ui-bar { display: none; }
-}
-#page-info {
-  color: #ccc;
-  font-size: 12px;
-  letter-spacing: 0.5px;
-}
-
-/* progress bar (portrait only) */
-#progress-bar {
-  position: fixed;
-  bottom: 40px; left: 0; right: 44px;
-  height: 3px;
-  background: rgba(255,255,255,0.1);
-  z-index: 99;
-}
-@media (orientation: landscape) {
-  #progress-bar { display: none; }
-}
-#progress-fill {
-  height: 100%;
-  background: #fff;
-  transition: width 0.3s ease;
-  width: 0%;
-}
+/* ===== UI BAR / PROGRESS BAR (hidden — spread only mode) ===== */
+#ui-bar { display: none; }
+#progress-bar { display: none; }
 
 /* ===== GUIDE OVERLAY ===== */
 #guide {
@@ -332,7 +238,6 @@ html, body {
 
 <div id="viewer">
   <div id="page-container">
-    <div id="fold-line"></div>
   </div>
   <div id="tap-left"></div>
   <div id="tap-right"></div>
@@ -341,8 +246,6 @@ html, body {
 <div id="thumb-bar">
   <div id="thumb-page-info"></div>
 </div>
-<div id="progress-bar"><div id="progress-fill"></div></div>
-<div id="ui-bar"><span id="page-info"></span></div>
 
 <div id="guide">
   <div id="guide-btn">READ</div>
@@ -353,19 +256,7 @@ html, body {
 (function() {
   'use strict';
 
-  // ===== IMAGE DATA =====
-  var singlePages = [
-    'cover.jpg',
-    'page02.jpg','page03.jpg','page04.jpg','page05.jpg',
-    'page06.jpg','page07.jpg','page08.jpg','page09.jpg',
-    'page10.jpg','page11.jpg','page12.jpg','page13.jpg',
-    'page14.jpg','page15.jpg','page16.jpg','page17.jpg',
-    'page18.jpg','page19.jpg','page20.jpg','page21.jpg',
-    'page22.jpg','page23.jpg','page24.jpg','page25.jpg',
-    'page26.jpg','page27.jpg',
-    'back.jpg'
-  ];
-
+  // ===== IMAGE DATA (spread only) =====
   var spreadPages = [
     'cover.jpg',
     'spread-02-03.jpg','spread-04-05.jpg','spread-06-07.jpg',
@@ -379,16 +270,13 @@ html, body {
   // ===== STATE =====
   var currentIndex = 0;
   var isAnimating = false;
-  var isLandscape = window.matchMedia('(orientation: landscape)').matches;
   var touchStartX = 0;
   var touchStartY = 0;
-  var foldTimer = null;
+
 
   // ===== DOM =====
   var container = document.getElementById('page-container');
-  var pageInfo = document.getElementById('page-info');
   var thumbPageInfo = document.getElementById('thumb-page-info');
-  var progressFill = document.getElementById('progress-fill');
   var guide = document.getElementById('guide');
   var loadingEl = document.getElementById('loading');
   var tapLeft = document.getElementById('tap-left');
@@ -396,63 +284,26 @@ html, body {
   var thumbBar = document.getElementById('thumb-bar');
 
   // ===== HELPERS =====
-  function getPages() {
-    return isLandscape ? spreadPages : singlePages;
-  }
-
   function getPageLabel() {
-    var pages = getPages();
-    var total = pages.length;
+    var total = spreadPages.length;
     if (currentIndex === 0) return 'COVER';
     if (currentIndex === total - 1) return 'BACK';
-    if (isLandscape) {
-      var s = currentIndex * 2;
-      return s + '-' + (s + 1) + ' / 28';
-    }
-    return (currentIndex + 1) + ' / ' + total;
+    var s = currentIndex * 2;
+    return s + '-' + (s + 1) + ' / 28';
   }
 
   function updateUI() {
-    var label = getPageLabel();
-    var pages = getPages();
-    pageInfo.textContent = label;
-    thumbPageInfo.textContent = label;
-    var pct = (currentIndex / (pages.length - 1)) * 100;
-    progressFill.style.width = pct + '%';
+    thumbPageInfo.textContent = getPageLabel();
     updateThumbHighlight();
-  }
-
-  // ===== FOLD LINE =====
-  function showFoldLine() {
-    if (!foldLine) return;
-    if (!isLandscape) return;
-    var pages = getPages();
-    if (currentIndex === 0 || currentIndex === pages.length - 1) {
-      foldLine.classList.remove('visible');
-      return;
-    }
-    if (foldTimer) clearTimeout(foldTimer);
-    foldLine.classList.add('visible');
-    foldTimer = setTimeout(function() {
-      foldLine.classList.remove('visible');
-      foldTimer = null;
-    }, 500);
   }
 
   // ===== THUMB BAR POSITIONING =====
   function positionThumbBar() {
-    if (isLandscape) {
-      var rect = container.getBoundingClientRect();
-      thumbBar.style.left = (rect.right + 6) + 'px';
-      thumbBar.style.right = 'auto';
-      thumbBar.style.top = Math.max(0, rect.top) + 'px';
-      thumbBar.style.bottom = Math.max(0, window.innerHeight - rect.bottom) + 'px';
-    } else {
-      thumbBar.style.left = '';
-      thumbBar.style.right = '';
-      thumbBar.style.top = '';
-      thumbBar.style.bottom = '';
-    }
+    var rect = container.getBoundingClientRect();
+    thumbBar.style.left = (rect.right + 6) + 'px';
+    thumbBar.style.right = 'auto';
+    thumbBar.style.top = Math.max(0, rect.top) + 'px';
+    thumbBar.style.bottom = Math.max(0, window.innerHeight - rect.bottom) + 'px';
   }
 
   // ===== THUMBNAIL BAR =====
@@ -461,13 +312,12 @@ html, body {
     for (var e = existing.length - 1; e >= 0; e--) {
       thumbBar.removeChild(existing[e]);
     }
-    var pages = getPages();
-    for (var i = 0; i < pages.length; i++) {
+    for (var i = 0; i < spreadPages.length; i++) {
       var item = document.createElement('div');
       item.className = 'thumb-item' + (i === currentIndex ? ' current' : '');
       item.setAttribute('data-idx', i);
       var img = document.createElement('img');
-      img.src = pages[i];
+      img.src = spreadPages[i];
       img.alt = '';
       img.draggable = false;
       item.appendChild(img);
@@ -501,24 +351,17 @@ html, body {
     if (idx === currentIndex || isNaN(idx)) return;
     currentIndex = idx;
     renderPages();
-    showFoldLine();
   });
 
   // ===== RENDER PAGES =====
-  var foldLine;
   function renderPages() {
     container.innerHTML = '';
-    // re-create fold line element
-    foldLine = document.createElement('div');
-    foldLine.id = 'fold-line';
-    container.appendChild(foldLine);
-    var pages = getPages();
-    for (var i = 0; i < pages.length; i++) {
+    for (var i = 0; i < spreadPages.length; i++) {
       var div = document.createElement('div');
       div.className = 'page' + (i === currentIndex ? ' active' : '');
       div.setAttribute('data-index', i);
       var img = document.createElement('img');
-      img.src = pages[i];
+      img.src = spreadPages[i];
       img.alt = '';
       img.draggable = false;
       div.appendChild(img);
@@ -532,8 +375,7 @@ html, body {
 
   // ===== NAVIGATION =====
   function goForward() {
-    var pages = getPages();
-    if (isAnimating || currentIndex >= pages.length - 1) return;
+    if (isAnimating || currentIndex >= spreadPages.length - 1) return;
     isAnimating = true;
     var allPageEls = container.querySelectorAll('.page');
     var current = allPageEls[currentIndex];
@@ -550,7 +392,6 @@ html, body {
       currentIndex++;
       updateUI();
       isAnimating = false;
-      showFoldLine();
     }, 620);
   }
 
@@ -572,39 +413,7 @@ html, body {
       currentIndex--;
       updateUI();
       isAnimating = false;
-      showFoldLine();
     }, 620);
-  }
-
-  // ===== ORIENTATION CHANGE =====
-  function handleOrientationChange() {
-    var wasLandscape = isLandscape;
-    isLandscape = window.matchMedia('(orientation: landscape)').matches;
-    if (wasLandscape === isLandscape) return;
-
-    if (wasLandscape && !isLandscape) {
-      if (currentIndex === 0) {
-        currentIndex = 0;
-      } else if (currentIndex >= spreadPages.length - 1) {
-        currentIndex = singlePages.length - 1;
-      } else {
-        currentIndex = (currentIndex * 2) - 1;
-        if (currentIndex < 0) currentIndex = 0;
-        if (currentIndex >= singlePages.length) currentIndex = singlePages.length - 1;
-      }
-    } else {
-      if (currentIndex === 0) {
-        currentIndex = 0;
-      } else if (currentIndex >= singlePages.length - 1) {
-        currentIndex = spreadPages.length - 1;
-      } else {
-        currentIndex = Math.floor((currentIndex + 1) / 2);
-        if (currentIndex >= spreadPages.length) currentIndex = spreadPages.length - 1;
-      }
-    }
-
-    renderPages();
-    buildThumbs();
   }
 
   // ===== EVENTS =====
@@ -654,9 +463,7 @@ html, body {
     }
   });
 
-  window.matchMedia('(orientation: landscape)').addEventListener('change', handleOrientationChange);
   window.addEventListener('resize', function() {
-    handleOrientationChange();
     positionThumbBar();
   });
 
@@ -681,14 +488,10 @@ html, body {
     }
   }
 
-  var primarySet = isLandscape ? spreadPages : singlePages;
-  var secondarySet = isLandscape ? singlePages : spreadPages;
-
-  preloadImages(primarySet, function() {
+  preloadImages(spreadPages, function() {
     loadingEl.classList.add('hidden');
     renderPages();
     buildThumbs();
-    preloadImages(secondarySet, function() {});
   });
 
 })();
