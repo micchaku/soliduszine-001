@@ -122,7 +122,7 @@ html, body {
   100% { opacity: 0; }
 }
 
-/* ===== CENTER FOLD LINE (landscape) ===== */
+/* ===== CENTER FOLD LINE (landscape, spread only) ===== */
 @media (orientation: landscape) {
   #page-container::after {
     content: '';
@@ -139,6 +139,9 @@ html, body {
     );
     z-index: 10;
     pointer-events: none;
+  }
+  #page-container.no-fold::after {
+    display: none;
   }
 }
 
@@ -301,6 +304,13 @@ html, body {
     }
     var pct = (currentIndex / (total - 1)) * 100;
     progressFill.style.width = pct + '%';
+
+    // hide fold line on cover and back cover
+    if (isLandscape && (currentIndex === 0 || currentIndex === total - 1)) {
+      container.classList.add('no-fold');
+    } else {
+      container.classList.remove('no-fold');
+    }
   }
 
   // ===== RENDER PAGES =====
