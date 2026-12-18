@@ -122,28 +122,6 @@ html, body {
   100% { opacity: 0; }
 }
 
-/* ===== CENTER FOLD LINE (landscape, spread only) ===== */
-@media (orientation: landscape) {
-  #page-container::after {
-    content: '';
-    position: absolute;
-    top: 0; bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 2px;
-    background: linear-gradient(to bottom,
-      transparent 0%,
-      rgba(0,0,0,0.3) 10%,
-      rgba(0,0,0,0.3) 90%,
-      transparent 100%
-    );
-    z-index: 10;
-    pointer-events: none;
-  }
-  #page-container.no-fold::after {
-    display: none;
-  }
-}
 
 /* ===== TAP AREAS ===== */
 #tap-left, #tap-right {
@@ -305,12 +283,6 @@ html, body {
     var pct = (currentIndex / (total - 1)) * 100;
     progressFill.style.width = pct + '%';
 
-    // hide fold line on cover and back cover
-    if (isLandscape && (currentIndex === 0 || currentIndex === total - 1)) {
-      container.classList.add('no-fold');
-    } else {
-      container.classList.remove('no-fold');
-    }
   }
 
   // ===== RENDER PAGES =====
