@@ -54,8 +54,7 @@ html, body {
 }
 
 /* ===== CENTER FOLD LINE (landscape spread only) ===== */
-#page-container::after {
-  content: '';
+#fold-line {
   position: absolute;
   top: 0; bottom: 0;
   left: 50%;
@@ -67,15 +66,9 @@ html, body {
   pointer-events: none;
   z-index: 10;
 }
-#page-container.fold-visible::after {
+#fold-line.visible {
   opacity: 1;
   transition: opacity 0s;
-}
-@media (orientation: portrait) {
-  #page-container::after { display: none; }
-}
-#page-container.no-fold::after {
-  display: none;
 }
 
 /* ===== PAGES ===== */
@@ -338,7 +331,9 @@ html, body {
 <div id="loading">Loading...</div>
 
 <div id="viewer">
-  <div id="page-container"></div>
+  <div id="page-container">
+    <div id="fold-line"></div>
+  </div>
   <div id="tap-left"></div>
   <div id="tap-right"></div>
 </div>
@@ -429,16 +424,17 @@ html, body {
 
   // ===== FOLD LINE =====
   function showFoldLine() {
+    if (!foldLine) return;
     if (!isLandscape) return;
     var pages = getPages();
     if (currentIndex === 0 || currentIndex === pages.length - 1) {
-      container.classList.remove('fold-visible');
+      foldLine.classList.remove('visible');
       return;
     }
     if (foldTimer) clearTimeout(foldTimer);
-    container.classList.add('fold-visible');
+    foldLine.classList.add('visible');
     foldTimer = setTimeout(function() {
-      container.classList.remove('fold-visible');
+      foldLine.classList.remove('visible');
       foldTimer = null;
     }, 500);
   }
@@ -509,8 +505,13 @@ html, body {
   });
 
   // ===== RENDER PAGES =====
+  var foldLine;
   function renderPages() {
     container.innerHTML = '';
+    // re-create fold line element
+    foldLine = document.createElement('div');
+    foldLine.id = 'fold-line';
+    container.appendChild(foldLine);
     var pages = getPages();
     for (var i = 0; i < pages.length; i++) {
       var div = document.createElement('div');
@@ -522,13 +523,6 @@ html, body {
       img.draggable = false;
       div.appendChild(img);
       container.appendChild(div);
-    }
-    // hide fold line on cover/back
-    var pages = getPages();
-    if (currentIndex === 0 || currentIndex === pages.length - 1) {
-      container.classList.add('no-fold');
-    } else {
-      container.classList.remove('no-fold');
     }
     updateUI();
     requestAnimationFrame(function() {
