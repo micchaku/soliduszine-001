@@ -16,6 +16,27 @@ html, body {
   -webkit-user-select: none;
 }
 
+/* ===== FORCE LANDSCAPE (rotate when portrait) ===== */
+@media (orientation: portrait) {
+  #app-wrap {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vh;
+    height: 100vw;
+    transform: rotate(90deg);
+    transform-origin: top left;
+    left: 100vw;
+    overflow: hidden;
+  }
+}
+@media (orientation: landscape) {
+  #app-wrap {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    overflow: hidden;
+  }
+}
+
 /* ===== VIEWER ===== */
 #viewer {
   position: absolute;
@@ -113,7 +134,7 @@ html, body {
 
 /* ===== THUMBNAIL SIDEBAR ===== */
 #thumb-bar {
-  position: fixed;
+  position: absolute;
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -172,7 +193,7 @@ html, body {
 
 /* ===== GUIDE OVERLAY ===== */
 #guide {
-  position: fixed;
+  position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
   background: rgba(0,0,0,0.75);
   display: flex;
@@ -219,7 +240,7 @@ html, body {
 
 /* ===== LOADING ===== */
 #loading {
-  position: fixed;
+  position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
   background: #111;
   display: flex;
@@ -234,6 +255,7 @@ html, body {
 </head>
 <body>
 
+<div id="app-wrap">
 <div id="loading">Loading...</div>
 
 <div id="viewer">
@@ -251,6 +273,7 @@ html, body {
   <div id="guide-btn">READ</div>
   <div id="guide-sub">Tap anywhere to start</div>
 </div>
+</div><!-- /app-wrap -->
 
 <script>
 (function() {
@@ -298,12 +321,14 @@ html, body {
   }
 
   // ===== THUMB BAR POSITIONING =====
+  var appWrap = document.getElementById('app-wrap');
   function positionThumbBar() {
     var rect = container.getBoundingClientRect();
-    thumbBar.style.left = (rect.right + 6) + 'px';
+    var wrapRect = appWrap.getBoundingClientRect();
+    thumbBar.style.left = (rect.right - wrapRect.left + 6) + 'px';
     thumbBar.style.right = 'auto';
-    thumbBar.style.top = Math.max(0, rect.top) + 'px';
-    thumbBar.style.bottom = Math.max(0, window.innerHeight - rect.bottom) + 'px';
+    thumbBar.style.top = Math.max(0, rect.top - wrapRect.top) + 'px';
+    thumbBar.style.bottom = Math.max(0, wrapRect.bottom - rect.bottom) + 'px';
   }
 
   // ===== THUMBNAIL BAR =====
