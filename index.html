@@ -133,6 +133,46 @@ html, body {
 #tap-left { left: 0; width: 40%; }
 #tap-right { right: 0; width: 40%; }
 
+/* ===== THUMBNAIL BAR ===== */
+#thumb-bar {
+  position: fixed;
+  bottom: 43px; left: 0; right: 0;
+  height: 56px;
+  background: rgba(0,0,0,0.75);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 8px;
+  gap: 4px;
+  scrollbar-width: none;
+}
+#thumb-bar::-webkit-scrollbar { display: none; }
+#thumb-bar.open { display: flex; }
+
+.thumb-item {
+  flex: 0 0 auto;
+  height: 46px;
+  border-radius: 3px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+  opacity: 0.5;
+  transition: opacity 0.2s, border-color 0.2s;
+}
+.thumb-item.current {
+  border-color: #fff;
+  opacity: 1;
+}
+.thumb-item img {
+  height: 100%;
+  width: auto;
+  display: block;
+  pointer-events: none;
+}
+
 /* ===== UI CONTROLS ===== */
 #ui-bar {
   position: fixed;
@@ -148,13 +188,26 @@ html, body {
   color: #ccc;
   font-size: 12px;
   letter-spacing: 0.5px;
+  cursor: pointer;
 }
+#thumb-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #888;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+#thumb-toggle.active { color: #fff; }
 #progress-bar {
   position: fixed;
   bottom: 40px; left: 0; right: 0;
   height: 3px;
   background: rgba(255,255,255,0.1);
-  z-index: 100;
+  z-index: 99;
 }
 #progress-fill {
   height: 100%;
@@ -212,8 +265,12 @@ html, body {
   <div id="tap-right"></div>
 </div>
 
+<div id="thumb-bar"></div>
 <div id="progress-bar"><div id="progress-fill"></div></div>
-<div id="ui-bar"><span id="page-info"></span></div>
+<div id="ui-bar">
+  <span id="page-info"></span>
+  <span id="thumb-toggle">&#9643;&#9643;&#9643;</span>
+</div>
 <div id="guide"><span>TAP TO READ</span></div>
 
 <script>
@@ -249,6 +306,7 @@ html, body {
   var isLandscape = window.matchMedia('(orientation: landscape)').matches;
   var touchStartX = 0;
   var touchStartY = 0;
+  var thumbOpen = false;
 
   // ===== DOM =====
   var container = document.getElementById('page-container');
@@ -258,6 +316,8 @@ html, body {
   var loadingEl = document.getElementById('loading');
   var tapLeft = document.getElementById('tap-left');
   var tapRight = document.getElementById('tap-right');
+  var thumbBar = document.getElementById('thumb-bar');
+  var thumbToggle = document.getElementById('thumb-toggle');
 
   // ===== HELPERS =====
   function getPages() {
@@ -283,7 +343,74 @@ html, body {
     var pct = (currentIndex / (total - 1)) * 100;
     progressFill.style.width = pct + '%';
 
+    // update thumbnail highlight
+    updateThumbHighlight();
   }
+
+  // ===== THUMBNAIL BAR =====
+  function buildThumbs() {
+    thumbBar.innerHTML = '';
+    var pages = getPages();
+    for (var i = 0; i < pages.length; i++) {
+      var item = document.createElement('div');
+      item.className = 'thumb-item' + (i === currentIndex ? ' current' : '');
+      item.setAttribute('data-idx', i);
+      var img = document.createElement('img');
+      img.src = pages[i];
+      img.alt = '';
+      img.draggable = false;
+      item.appendChild(img);
+      thumbBar.appendChild(item);
+    }
+  }
+
+  function updateThumbHighlight() {
+    var items = thumbBar.querySelectorAll('.thumb-item');
+    for (var i = 0; i < items.length; i++) {
+      if (i === currentIndex) {
+        items[i].classList.add('current');
+      } else {
+        items[i].classList.remove('current');
+      }
+    }
+    // auto scroll to current
+    var cur = items[currentIndex];
+    if (cur) {
+      var barW = thumbBar.clientWidth;
+      var itemLeft = cur.offsetLeft;
+      var itemW = cur.offsetWidth;
+      var scrollTo = itemLeft - (barW / 2) + (itemW / 2);
+      thumbBar.scrollTo({ left: scrollTo, behavior: 'smooth' });
+    }
+  }
+
+  function toggleThumbs() {
+    thumbOpen = !thumbOpen;
+    if (thumbOpen) {
+      thumbBar.classList.add('open');
+      thumbToggle.classList.add('active');
+      buildThumbs();
+      updateThumbHighlight();
+    } else {
+      thumbBar.classList.remove('open');
+      thumbToggle.classList.remove('active');
+    }
+  }
+
+  // thumb tap -> jump
+  thumbBar.addEventListener('click', function(e) {
+    var item = e.target.closest('.thumb-item');
+    if (!item) return;
+    var idx = parseInt(item.getAttribute('data-idx'), 10);
+    if (idx === currentIndex || isNaN(idx)) return;
+    currentIndex = idx;
+    renderPages();
+  });
+
+  thumbToggle.addEventListener('click', function(e) {
+    e.stopPropagation();
+    toggleThumbs();
+  });
 
   // ===== RENDER PAGES =====
   function renderPages() {
@@ -383,6 +510,7 @@ html, body {
     }
 
     renderPages();
+    if (thumbOpen) buildThumbs();
   }
 
   // ===== EVENTS =====
