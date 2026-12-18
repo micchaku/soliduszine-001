@@ -40,14 +40,15 @@ html, body {
 /* ===== VIEWER ===== */
 #viewer {
   position: absolute;
-  top: 0; left: 36px; right: 92px; bottom: 0;
+  top: 0; left: 0; right: 56px; bottom: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   perspective: 1800px;
   transition: right 0.3s;
 }
-#viewer.full { left: 36px; right: 36px; }
+#viewer.full { right: 0; }
 
 /* ===== PAGE CONTAINER (always spread) ===== */
 #page-container {
@@ -136,9 +137,7 @@ html, body {
 
 /* ===== NAV ARROWS ===== */
 .nav-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+  flex: 0 0 auto;
   z-index: 25;
   color: rgba(255,255,255,0.4);
   font-size: 18px;
@@ -146,8 +145,6 @@ html, body {
   transition: opacity 0.3s;
   line-height: 1;
 }
-.nav-arrow.left { left: -30px; }
-.nav-arrow.right { right: -30px; }
 .nav-arrow.hidden { opacity: 0; }
 
 /* ===== THUMBNAIL SIDEBAR ===== */
@@ -280,10 +277,9 @@ html, body {
 <div id="loading">Loading...</div>
 
 <div id="viewer">
-  <div id="page-container">
-    <div class="nav-arrow left" id="arrow-left">◀</div>
-    <div class="nav-arrow right" id="arrow-right">▶</div>
-  </div>
+  <div class="nav-arrow left" id="arrow-left">◀</div>
+  <div id="page-container"></div>
+  <div class="nav-arrow right" id="arrow-right">▶</div>
   <div id="tap-left"></div>
   <div id="tap-right"></div>
 </div>
