@@ -19,19 +19,17 @@ html, body {
 /* ===== VIEWER ===== */
 #viewer {
   position: absolute;
-  top: 0; left: 0; right: 44px;
+  top: 0; left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   perspective: 1800px;
 }
-/* portrait: leave room for bottom bar */
 @media (orientation: portrait) {
-  #viewer { bottom: 40px; }
+  #viewer { right: 44px; bottom: 40px; }
 }
-/* landscape: full height, no bottom bar */
 @media (orientation: landscape) {
-  #viewer { bottom: 0; }
+  #viewer { right: 0; bottom: 0; }
 }
 
 /* ===== PAGE CONTAINER ===== */
@@ -53,6 +51,34 @@ html, body {
     height: 98vh;
     aspect-ratio: 2152 / 1520;
   }
+}
+
+/* ===== CENTER FOLD LINE (landscape spread only) ===== */
+#page-container::after {
+  content: '';
+  position: absolute;
+  top: 2%; bottom: 2%;
+  left: 50%;
+  width: 10px;
+  transform: translateX(-50%);
+  background: linear-gradient(to right,
+    transparent,
+    rgba(0,0,0,0.1) 30%,
+    rgba(0,0,0,0.22) 50%,
+    rgba(0,0,0,0.1) 70%,
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 2s ease-out;
+  pointer-events: none;
+  z-index: 10;
+}
+#page-container.fold-visible::after {
+  opacity: 1;
+  transition: opacity 0s;
+}
+@media (orientation: portrait) {
+  #page-container::after { display: none; }
 }
 
 /* ===== PAGES ===== */
@@ -130,12 +156,9 @@ html, body {
 #tap-left { left: 0; width: 40%; }
 #tap-right { right: 0; width: 40%; }
 
-/* ===== THUMBNAIL SIDEBAR (right) ===== */
+/* ===== THUMBNAIL SIDEBAR ===== */
 #thumb-bar {
   position: fixed;
-  top: 0; right: 0;
-  width: 44px;
-  background: rgba(0,0,0,0.55);
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -143,30 +166,41 @@ html, body {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: 6px 3px;
   gap: 4px;
   scrollbar-width: none;
 }
 #thumb-bar::-webkit-scrollbar { display: none; }
 
-/* portrait: thumb bar stops above bottom UI bar */
 @media (orientation: portrait) {
-  #thumb-bar { bottom: 40px; }
+  #thumb-bar {
+    top: 0; right: 0; bottom: 40px;
+    width: 44px;
+    padding: 6px 3px;
+    background: rgba(0,0,0,0.55);
+  }
 }
-/* landscape: thumb bar goes full height, page info inside it */
 @media (orientation: landscape) {
-  #thumb-bar { bottom: 0; }
+  #thumb-bar {
+    background: transparent;
+    width: 56px;
+    padding: 4px 3px;
+  }
 }
 
 .thumb-item {
   flex: 0 0 auto;
-  width: 36px;
   border-radius: 2px;
   overflow: hidden;
   cursor: pointer;
   border: 1.5px solid transparent;
   opacity: 0.45;
   transition: opacity 0.2s, border-color 0.2s;
+}
+@media (orientation: portrait) {
+  .thumb-item { width: 36px; }
+}
+@media (orientation: landscape) {
+  .thumb-item { width: 48px; }
 }
 .thumb-item.current {
   border-color: #fff;
@@ -179,21 +213,30 @@ html, body {
   pointer-events: none;
 }
 
-/* page info inside thumb bar (landscape only) */
+/* page info inside thumb bar (landscape: sticky at top) */
 #thumb-page-info {
   flex: 0 0 auto;
   color: #888;
   font-size: 9px;
   letter-spacing: 0.3px;
   text-align: center;
-  padding: 4px 0 2px;
+  padding: 2px 0 4px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: none;
 }
 @media (orientation: landscape) {
-  #thumb-page-info { display: block; }
+  #thumb-page-info {
+    display: block;
+    font-size: 10px;
+    background: rgba(17,17,17,0.85);
+    padding: 5px 0 6px;
+    width: 100%;
+  }
 }
 
-/* ===== UI CONTROLS (bottom, portrait only) ===== */
+/* ===== UI BAR (bottom, portrait only) ===== */
 #ui-bar {
   position: fixed;
   bottom: 0; left: 0; right: 0;
@@ -213,7 +256,7 @@ html, body {
   letter-spacing: 0.5px;
 }
 
-/* progress bar (portrait: bottom, landscape: hidden — info is in thumb bar) */
+/* progress bar (portrait only) */
 #progress-bar {
   position: fixed;
   bottom: 40px; left: 0; right: 44px;
@@ -240,7 +283,6 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0;
   z-index: 200;
   cursor: pointer;
 }
@@ -348,6 +390,7 @@ html, body {
   var isLandscape = window.matchMedia('(orientation: landscape)').matches;
   var touchStartX = 0;
   var touchStartY = 0;
+  var foldTimer = null;
 
   // ===== DOM =====
   var container = document.getElementById('page-container');
@@ -380,23 +423,44 @@ html, body {
   function updateUI() {
     var label = getPageLabel();
     var pages = getPages();
-
-    // portrait bottom bar
     pageInfo.textContent = label;
-
-    // landscape: info in thumb bar
     thumbPageInfo.textContent = label;
-
-    // progress bar (portrait)
     var pct = (currentIndex / (pages.length - 1)) * 100;
     progressFill.style.width = pct + '%';
-
     updateThumbHighlight();
+  }
+
+  // ===== FOLD LINE =====
+  function showFoldLine() {
+    if (!isLandscape) return;
+    var pages = getPages();
+    if (currentIndex === 0 || currentIndex === pages.length - 1) return;
+    if (foldTimer) clearTimeout(foldTimer);
+    container.classList.add('fold-visible');
+    foldTimer = setTimeout(function() {
+      container.classList.remove('fold-visible');
+      foldTimer = null;
+    }, 500);
+  }
+
+  // ===== THUMB BAR POSITIONING =====
+  function positionThumbBar() {
+    if (isLandscape) {
+      var rect = container.getBoundingClientRect();
+      thumbBar.style.left = (rect.right + 6) + 'px';
+      thumbBar.style.right = 'auto';
+      thumbBar.style.top = Math.max(0, rect.top) + 'px';
+      thumbBar.style.bottom = Math.max(0, window.innerHeight - rect.bottom) + 'px';
+    } else {
+      thumbBar.style.left = '';
+      thumbBar.style.right = '';
+      thumbBar.style.top = '';
+      thumbBar.style.bottom = '';
+    }
   }
 
   // ===== THUMBNAIL BAR =====
   function buildThumbs() {
-    // keep the page-info element, remove thumb items
     var existing = thumbBar.querySelectorAll('.thumb-item');
     for (var e = existing.length - 1; e >= 0; e--) {
       thumbBar.removeChild(existing[e]);
@@ -427,7 +491,7 @@ html, body {
     var cur = items[currentIndex];
     if (cur) {
       var barH = thumbBar.clientHeight;
-      var itemTop = cur.offsetTop;
+      var itemTop = cur.offsetTop - thumbBar.offsetTop;
       var itemH = cur.offsetHeight;
       var scrollTo = itemTop - (barH / 2) + (itemH / 2);
       thumbBar.scrollTo({ top: scrollTo, behavior: 'smooth' });
@@ -441,6 +505,7 @@ html, body {
     if (idx === currentIndex || isNaN(idx)) return;
     currentIndex = idx;
     renderPages();
+    showFoldLine();
   });
 
   // ===== RENDER PAGES =====
@@ -459,6 +524,9 @@ html, body {
       container.appendChild(div);
     }
     updateUI();
+    requestAnimationFrame(function() {
+      positionThumbBar();
+    });
   }
 
   // ===== NAVIGATION =====
@@ -481,6 +549,7 @@ html, body {
       currentIndex++;
       updateUI();
       isAnimating = false;
+      showFoldLine();
     }, 620);
   }
 
@@ -502,6 +571,7 @@ html, body {
       currentIndex--;
       updateUI();
       isAnimating = false;
+      showFoldLine();
     }, 620);
   }
 
@@ -584,7 +654,10 @@ html, body {
   });
 
   window.matchMedia('(orientation: landscape)').addEventListener('change', handleOrientationChange);
-  window.addEventListener('resize', handleOrientationChange);
+  window.addEventListener('resize', function() {
+    handleOrientationChange();
+    positionThumbBar();
+  });
 
   document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 
