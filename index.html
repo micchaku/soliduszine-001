@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Solidus Digital ZINE</title>
+<style>
+/* ===== 基本設定 ===== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: #111;
+    overflow: hidden;
+    font-family: sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* ===== ビューアコンテナ ===== */
+.zine-container {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1500px;
+    position: relative;
+}
+
+/* ===== ページラッパー ===== */
+.page-wrapper {
+    position: relative;
+    width: 70vw;
+    max-width: 500px;
+    aspect-ratio: 182 / 257;
+    max-height: 85vh;
+}
+
+/* 横向き見開き時 */
+@media (orientation: landscape) {
+    .page-wrapper {
+        width: auto;
+        height: 85vh;
+        max-width: 90vw;
+        aspect-ratio: 364 / 257;
+    }
+}
+
+/* ===== ページ ===== */
+.page {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.645, 0.045, 0.355, 1.000),
+                opacity 0.3s ease;
+    cursor: pointer;
+}
+
+.page img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    -webkit-user-drag: none;
+    backface-visibility: hidden;
+}
+
+/* ページの影 */
+.page::after {
+    content: "";
+    position: absolute;
+    top: 0; right: 0;
+    width: 30px;
+    height: 100%;
+    background: linear-gradient(to left, rgba(0,0,0,0.15), transparent);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.page:hover::after {
+    opacity: 1;
+}
+
+/* めくりアニメーション */
+.page.flip-forward {
+    transform: rotateY(-180deg);
+    transform-origin: left center;
+}
+
+.page.flip-forward img {
+    opacity: 0;
+}
+
+.page.flip-backward {
+    transform: rotateY(0deg);
+    transform-origin: left center;
+}
+
+/* 現在のページ */
+.page.active {
+    z-index: 10;
+    transform: rotateY(0deg);
+}
+
+/* めくり済みのページ */
+.page.turned {
+    z-index: 5;
+    transform: rotateY(-180deg);
+    transform-origin: left center;
+    pointer-events: none;
+}
+
+/* まだめくられていないページ */
+.page.upcoming {
+    z-index: 1;
+}
+
+/* ===== めくりトランジション ===== */
+.page.turning-forward {
+    animation: turnForward 0.7s cubic-bezier(0.645, 0.045, 0.355, 1.000) forwards;
+    transform-origin: left center;
+    z-index: 20;
+}
+
+.page.turning-backward {
+    animation: turnBackward 0.7s cubic-bezier(0.645, 0.045, 0.355, 1.000) forwards;
+    transform-origin: left center;
+    z-index: 20;
+}
+
+@keyframes turnForward {
+    0%   { transform: rotateY(0deg); }
+    100% { transform: rotateY(-180deg); }
+}
+
+@keyframes turnBackward {
+    0%   { transform: rotateY(-180deg); }
+    100% { transform: rotateY(0deg); }
+}
+
+/* めくり中の影 */
+.page.turning-forward::before,
+.page.turning-backward::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: linear-gradient(to right,
+        rgba(0,0,0,0) 0%,
+        rgba(0,0,0,0.1) 50%,
+        rgba(0,0,0,0.3) 100%
+    );
+    z-index: 2;
+    pointer-events: none;
+    backface-visibility: hidden;
+}
+
+/* ===== ナビゲーションエリア ===== */
+.nav-area {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 40%;
+    z-index: 50;
+    cursor: pointer;
+}
+.nav-area.left { left: 0; }
+.nav-area.right { right: 0; }
+
+/* ===== プログレスバー ===== */
+.progress-container {
+    position: fixed;
+    bottom: 0; left: 0;
+    width: 100%;
+    height: 3px;
+    background: rgba(255,255,255,0.1);
+    z-index: 100;
+}
+.progress-bar {
+    height: 100%;
+    background: #fff;
+    width: 0%;
+    transition: width 0.4s ease-out;
+}
+
+/* ===== ページカウンター ===== */
+.page-counter {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.5);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    z-index: 100;
+    transition: opacity 0.5s ease;
+}
+
+/* ===== ガイドオーバーレイ ===== */
+.guide-overlay {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: rgba(255,255,255,0.7);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    z-index: 200;
+    pointer-events: none;
+    transition: opacity 1s ease;
+    text-align: center;
+}
+.guide-overlay span {
+    display: block;
+    font-size: 24px;
+    margin-bottom: 8px;
+}
+
+/* ===== フェードイン ===== */
+body {
+    opacity: 0;
+    animation: fadeIn 1s ease 0.3s forwards;
+}
+@keyframes fadeIn {
+    to { opacity: 1; }
+}
+
+/* ===== 横向き見開き時の折り目 ===== */
+@media (orientation: landscape) {
+    .page-wrapper::after {
+        content: "";
+        position: absolute;
+        top: 0; left: 50%;
+        transform: translateX(-50%);
+        width: 2px;
+        height: 100%;
+        background: linear-gradient(to bottom,
+            rgba(0,0,0,0.05),
+            rgba(0,0,0,0.15) 20%,
+            rgba(0,0,0,0.15) 80%,
+            rgba(0,0,0,0.05)
+        );
+        z-index: 60;
+        pointer-events: none;
+    }
+}
+
+/* ===== 右クリック防止 ===== */
+img { -webkit-touch-callout: none; }
+</style>
+</head>
+<body>
+
+<div class="guide-overlay" id="guide">
+    <span>→</span>
+    TAP TO READ
+</div>
+
+<div class="zine-container" id="zineContainer">
+    <div class="page-wrapper" id="pageWrapper">
+        <!-- ページは JavaScript で生成 -->
+    </div>
+    <div class="nav-area left" id="navLeft"></div>
+    <div class="nav-area right" id="navRight"></div>
+</div>
+
+<div class="progress-container">
+    <div class="progress-bar" id="progressBar"></div>
+</div>
+<div class="page-counter" id="pageCounter"></div>
+
+<script>
+(function() {
+    'use strict';
+
+    // ===== ページ定義 =====
+    // 縦向き: 単ページ表示
+    const singlePages = [
+        'cover.jpg',
+        'page02.jpg','page03.jpg','page04.jpg','page05.jpg',
+        'page06.jpg','page07.jpg','page08.jpg','page09.jpg',
+        'page10.jpg','page11.jpg','page12.jpg','page13.jpg',
+        'page14.jpg','page15.jpg','page16.jpg','page17.jpg',
+        'page18.jpg','page19.jpg','page20.jpg','page21.jpg',
+        'page22.jpg','page23.jpg','page24.jpg','page25.jpg',
+        'page26.jpg','page27.jpg',
+        'back.jpg'
+    ];
+
+    // 横向き: 見開き表示
+    const spreadPages = [
+        'cover.jpg',
+        'spread-02-03.jpg','spread-04-05.jpg','spread-06-07.jpg',
+        'spread-08-09.jpg','spread-10-11.jpg','spread-12-13.jpg',
+        'spread-14-15.jpg','spread-16-17.jpg','spread-18-19.jpg',
+        'spread-20-21.jpg','spread-22-23.jpg','spread-24-25.jpg',
+        'spread-26-27.jpg',
+        'back.jpg'
+    ];
+
+    // ===== 状態管理 =====
+    let currentPage = 0;
+    let totalPages = 0;
+    let isAnimating = false;
+    let isLandscape = window.matchMedia('(orientation: landscape)').matches;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let pages = [];
+
+    const wrapper = document.getElementById('pageWrapper');
+    const progressBar = document.getElementById('progressBar');
+    const pageCounter = document.getElementById('pageCounter');
+    const guide = document.getElementById('guide');
+    const navLeft = document.getElementById('navLeft');
+    const navRight = document.getElementById('navRight');
+
+    // ===== ページ構築 =====
+    function buildPages() {
+        const currentSrc = isLandscape ? spreadPages : singlePages;
+        totalPages = currentSrc.length;
+
+        // 現在のページ位置を維持（向き変更時）
+        if (isLandscape && currentPage > 0) {
+            // 縦→横: 単ページ位置から見開き位置を推定
+            const singleIdx = currentPage;
+            if (singleIdx === 0) currentPage = 0;
+            else if (singleIdx >= singlePages.length - 1) currentPage = spreadPages.length - 1;
+            else currentPage = Math.min(Math.ceil(singleIdx / 2), spreadPages.length - 1);
+        } else if (!isLandscape && currentPage > 0) {
+            // 横→縦: 見開き位置から単ページ位置を推定
+            const spreadIdx = currentPage;
+            if (spreadIdx === 0) currentPage = 0;
+            else if (spreadIdx >= spreadPages.length - 1) currentPage = singlePages.length - 1;
+            else currentPage = Math.min(spreadIdx * 2 - 1, singlePages.length - 1);
+        }
+
+        // DOM構築
+        wrapper.innerHTML = '';
+        pages = [];
+
+        currentSrc.forEach((src, i) => {
+            const div = document.createElement('div');
+            div.className = 'page';
+            div.innerHTML = '<img src="' + src + '" alt="Page ' + (i + 1) + '">';
+
+            if (i < currentPage) {
+                div.classList.add('turned');
+            } else if (i === currentPage) {
+                div.classList.add('active');
+            } else {
+                div.classList.add('upcoming');
+                div.style.zIndex = totalPages - i;
+            }
+
+            wrapper.appendChild(div);
+            pages.push(div);
+        });
+
+        updateUI();
+    }
+
+    // ===== ページめくり =====
+    function goToNext() {
+        if (isAnimating || currentPage >= totalPages - 1) return;
+        isAnimating = true;
+        hideGuide();
+
+        const current = pages[currentPage];
+        current.classList.remove('active');
+        current.classList.add('turning-forward');
+
+        current.addEventListener('animationend', function handler() {
+            current.removeEventListener('animationend', handler);
+            current.classList.remove('turning-forward');
+            current.classList.add('turned');
+
+            currentPage++;
+            pages[currentPage].classList.remove('upcoming');
+            pages[currentPage].classList.add('active');
+
+            updateUI();
+            isAnimating = false;
+        });
+    }
+
+    function goToPrev() {
+        if (isAnimating || currentPage <= 0) return;
+        isAnimating = true;
+
+        const prev = pages[currentPage - 1];
+        prev.classList.remove('turned');
+        prev.classList.add('turning-backward');
+
+        pages[currentPage].classList.remove('active');
+        pages[currentPage].classList.add('upcoming');
+
+        prev.addEventListener('animationend', function handler() {
+            prev.removeEventListener('animationend', handler);
+            prev.classList.remove('turning-backward');
+            prev.classList.add('active');
+
+            currentPage--;
+            updateUI();
+            isAnimating = false;
+        });
+    }
+
+    // ===== UI更新 =====
+    function updateUI() {
+        const progress = totalPages > 1 ? (currentPage / (totalPages - 1)) * 100 : 0;
+        progressBar.style.width = progress + '%';
+        pageCounter.textContent = (currentPage + 1) + ' / ' + totalPages;
+    }
+
+    function hideGuide() {
+        guide.style.opacity = '0';
+        setTimeout(function() { guide.style.display = 'none'; }, 1000);
+    }
+
+    // ===== タップ操作 =====
+    navRight.addEventListener('click', function(e) {
+        e.preventDefault();
+        goToNext();
+    });
+
+    navLeft.addEventListener('click', function(e) {
+        e.preventDefault();
+        goToPrev();
+    });
+
+    // ===== スワイプ操作 =====
+    document.addEventListener('touchstart', function(e) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener('touchend', function(e) {
+        const touchEndX = e.changedTouches[0].clientX;
+        const touchEndY = e.changedTouches[0].clientY;
+        const diffX = touchStartX - touchEndX;
+        const diffY = Math.abs(touchStartY - touchEndY);
+
+        // 横方向のスワイプのみ反応（縦スクロールと区別）
+        if (Math.abs(diffX) > 50 && diffX > diffY) {
+            if (diffX > 0) {
+                goToNext();
+            } else {
+                goToPrev();
+            }
+        }
+    }, { passive: true });
+
+    // ===== キーボード操作 =====
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+            e.preventDefault();
+            goToNext();
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goToPrev();
+        }
+    });
+
+    // ===== 向き変更検知 =====
+    const orientationQuery = window.matchMedia('(orientation: landscape)');
+    orientationQuery.addEventListener('change', function(e) {
+        isLandscape = e.matches;
+        buildPages();
+    });
+
+    // ===== 右クリック防止 =====
+    document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+
+    // ===== 初期化 =====
+    buildPages();
+
+    // 画像プリロード
+    function preloadImages(srcs) {
+        srcs.forEach(function(src) {
+            var img = new Image();
+            img.src = src;
+        });
+    }
+    preloadImages(singlePages);
+    preloadImages(spreadPages);
+
+})();
+</script>
+</body>
+</html>
